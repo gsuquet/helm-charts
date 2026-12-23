@@ -1,0 +1,30 @@
+---
+broker:
+  image:
+    repository: registry.example.com/broker
+    tag: "1.0"
+  ports:
+    mqtts:
+      containerPort: 8883
+  networkPolicy:
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/name: bridge
+        ports:
+          - port: mqtts
+bridge:
+  enabled: true
+  image:
+    repository: registry.example.com/bridge
+    tag: "2.0"
+  ports:
+    http:
+      containerPort: 8080
+  persistence:
+    data:
+      size: 1Gi
+  volumeMounts:
+    - name: data
+      mountPath: /data

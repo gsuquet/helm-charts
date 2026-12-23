@@ -1,0 +1,660 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "affinity": {
+      "description": "Kubernetes affinity",
+      "type": "object"
+    },
+    "args": {
+      "description": "Arguments of the container",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "command": {
+      "description": "Entrypoint of the container",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "configMaps": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Files of one ConfigMap",
+        "type": "object"
+      },
+      "description": "ConfigMaps by volume name, each a map of file names to content. A change restarts the pods",
+      "propertyNames": {
+        "maxLength": 63,
+        "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+      },
+      "type": "object"
+    },
+    "enabled": {
+      "description": "Unused by the chart: lets an umbrella chart use it as the condition of the dependency",
+      "type": "boolean"
+    },
+    "env": {
+      "additionalProperties": {
+        "type": [
+          "string",
+          "object"
+        ]
+      },
+      "description": "Environment variables by name: a string is the value, an object is a Kubernetes valueFrom",
+      "type": "object"
+    },
+    "envFrom": {
+      "description": "Kubernetes envFrom sources",
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "fullnameOverride": {
+      "description": "Name of every object, instead of <release>-<alias>, or <release> when both are equal",
+      "type": "string"
+    },
+    "global": {
+      "description": "Global values of the umbrella chart, unused by this chart",
+      "type": "object"
+    },
+    "httpRoute": {
+      "additionalProperties": false,
+      "description": "Gateway API HTTPRoute",
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Annotations of the HTTPRoute",
+          "type": "object"
+        },
+        "enabled": {
+          "description": "Render the HTTPRoute",
+          "type": "boolean"
+        },
+        "hostnames": {
+          "description": "Hostnames of the route",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "parentRefs": {
+          "description": "Gateways of the route",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "rules": {
+          "description": "Gateway API rules. A rule without backendRefs targets the Service on the primary port, and no rule means one that matches every path",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "then": {
+        "properties": {
+          "parentRefs": {
+            "minItems": 1
+          }
+        }
+      },
+      "type": "object"
+    },
+    "image": {
+      "additionalProperties": false,
+      "description": "Container image. Set tag, digest or both.",
+      "properties": {
+        "digest": {
+          "description": "Image digest",
+          "pattern": "^(sha256:[0-9a-f]{64})?$",
+          "type": "string"
+        },
+        "pullPolicy": {
+          "description": "Image pull policy. An init container takes the one of the main image by default",
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ],
+          "type": "string"
+        },
+        "repository": {
+          "description": "Registry and repository, without tag",
+          "type": "string"
+        },
+        "tag": {
+          "description": "Image tag. Quote a numeric tag",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "imagePullSecrets": {
+      "description": "Kubernetes imagePullSecrets",
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "initContainers": {
+      "description": "Init containers, run in order",
+      "items": {
+        "additionalProperties": false,
+        "description": "One init container",
+        "properties": {
+          "args": {
+            "description": "Arguments of the container",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "command": {
+            "description": "Entrypoint of the container",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "env": {
+            "additionalProperties": {
+              "type": [
+                "string",
+                "object"
+              ]
+            },
+            "description": "Environment variables by name: a string is the value, an object is a Kubernetes valueFrom",
+            "type": "object"
+          },
+          "envFrom": {
+            "description": "Kubernetes envFrom sources",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "image": {
+            "additionalProperties": false,
+            "description": "Container image. Set tag, digest or both.",
+            "properties": {
+              "digest": {
+                "description": "Image digest",
+                "pattern": "^(sha256:[0-9a-f]{64})?$",
+                "type": "string"
+              },
+              "pullPolicy": {
+                "description": "Image pull policy. An init container takes the one of the main image by default",
+                "enum": [
+                  "Always",
+                  "IfNotPresent",
+                  "Never"
+                ],
+                "type": "string"
+              },
+              "repository": {
+                "description": "Registry and repository, without tag",
+                "type": "string"
+              },
+              "tag": {
+                "description": "Image tag. Quote a numeric tag",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "name": {
+            "description": "Name of the container",
+            "type": "string"
+          },
+          "resources": {
+            "description": "Kubernetes resources, those of the main container by default",
+            "type": "object"
+          },
+          "securityContext": {
+            "description": "Merged over the securityContext of the chart",
+            "type": "object"
+          },
+          "volumeMounts": {
+            "description": "Kubernetes volumeMounts. The names are keys of persistence, configMaps or volumes",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "image"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "networkPolicy": {
+      "additionalProperties": false,
+      "description": "NetworkPolicy, which denies all traffic but what it lists",
+      "properties": {
+        "allowDNS": {
+          "description": "Allow DNS queries to kube-dns",
+          "type": "boolean"
+        },
+        "egress": {
+          "description": "Kubernetes egress rules",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "enabled": {
+          "description": "Render the NetworkPolicy",
+          "type": "boolean"
+        },
+        "ingress": {
+          "description": "Kubernetes ingress rules",
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "nodeSelector": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Kubernetes nodeSelector",
+      "type": "object"
+    },
+    "persistence": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "description": "One claim",
+        "properties": {
+          "accessModes": {
+            "description": "Access modes, ReadWriteOnce by default",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "annotations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Annotations of the claim",
+            "type": "object"
+          },
+          "retain": {
+            "description": "Keep the claim when Helm or Argo CD would delete it, true by default",
+            "type": "boolean"
+          },
+          "size": {
+            "description": "Requested storage",
+            "type": "string"
+          },
+          "storageClassName": {
+            "description": "StorageClass, the default one of the cluster when empty",
+            "type": "string"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "type": "object"
+      },
+      "description": "PersistentVolumeClaims by volume name",
+      "propertyNames": {
+        "maxLength": 63,
+        "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+      },
+      "type": "object"
+    },
+    "podAnnotations": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Annotations of the pods",
+      "type": "object"
+    },
+    "podLabels": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Labels of the pods",
+      "type": "object"
+    },
+    "podSecurityContext": {
+      "description": "Security context of the pod",
+      "type": "object"
+    },
+    "ports": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "description": "One port",
+        "properties": {
+          "containerPort": {
+            "description": "Port the container listens on",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "protocol": {
+            "description": "Protocol, TCP by default",
+            "enum": [
+              "TCP",
+              "UDP",
+              "SCTP"
+            ],
+            "type": "string"
+          },
+          "servicePort": {
+            "description": "Port of the Service, containerPort by default",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "containerPort"
+        ],
+        "type": "object"
+      },
+      "description": "Ports of the container and its Service, by name",
+      "propertyNames": {
+        "maxLength": 15,
+        "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+      },
+      "type": "object"
+    },
+    "primaryPort": {
+      "description": "Name of the port that probes and httpRoute target by default. Needed only with several ports",
+      "type": "string"
+    },
+    "priorityClassName": {
+      "description": "Kubernetes priorityClassName",
+      "type": "string"
+    },
+    "probes": {
+      "additionalProperties": false,
+      "description": "Probes of the main container",
+      "properties": {
+        "liveness": {
+          "additionalProperties": false,
+          "description": "Liveness probe. Any Kubernetes probe field, without a handler it opens a TCP connection to the primary port.",
+          "properties": {
+            "enabled": {
+              "description": "Render the probe",
+              "type": "boolean"
+            },
+            "exec": {
+              "description": "Kubernetes exec handler",
+              "type": "object"
+            },
+            "failureThreshold": {
+              "description": "Kubernetes failureThreshold",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "grpc": {
+              "description": "Kubernetes grpc handler",
+              "type": "object"
+            },
+            "httpGet": {
+              "description": "Kubernetes httpGet handler",
+              "type": "object"
+            },
+            "initialDelaySeconds": {
+              "description": "Kubernetes initialDelaySeconds",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "periodSeconds": {
+              "description": "Kubernetes periodSeconds",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "successThreshold": {
+              "description": "Kubernetes successThreshold",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "tcpSocket": {
+              "description": "Kubernetes tcpSocket handler",
+              "type": "object"
+            },
+            "terminationGracePeriodSeconds": {
+              "description": "Kubernetes terminationGracePeriodSeconds",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "timeoutSeconds": {
+              "description": "Kubernetes timeoutSeconds",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "readiness": {
+          "additionalProperties": false,
+          "description": "Readiness probe. Any Kubernetes probe field, without a handler it opens a TCP connection to the primary port.",
+          "properties": {
+            "enabled": {
+              "description": "Render the probe",
+              "type": "boolean"
+            },
+            "exec": {
+              "description": "Kubernetes exec handler",
+              "type": "object"
+            },
+            "failureThreshold": {
+              "description": "Kubernetes failureThreshold",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "grpc": {
+              "description": "Kubernetes grpc handler",
+              "type": "object"
+            },
+            "httpGet": {
+              "description": "Kubernetes httpGet handler",
+              "type": "object"
+            },
+            "initialDelaySeconds": {
+              "description": "Kubernetes initialDelaySeconds",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "periodSeconds": {
+              "description": "Kubernetes periodSeconds",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "successThreshold": {
+              "description": "Kubernetes successThreshold",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "tcpSocket": {
+              "description": "Kubernetes tcpSocket handler",
+              "type": "object"
+            },
+            "terminationGracePeriodSeconds": {
+              "description": "Kubernetes terminationGracePeriodSeconds",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "timeoutSeconds": {
+              "description": "Kubernetes timeoutSeconds",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "startup": {
+          "additionalProperties": false,
+          "description": "Startup probe. Any Kubernetes probe field, without a handler it opens a TCP connection to the primary port.",
+          "properties": {
+            "enabled": {
+              "description": "Render the probe",
+              "type": "boolean"
+            },
+            "exec": {
+              "description": "Kubernetes exec handler",
+              "type": "object"
+            },
+            "failureThreshold": {
+              "description": "Kubernetes failureThreshold",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "grpc": {
+              "description": "Kubernetes grpc handler",
+              "type": "object"
+            },
+            "httpGet": {
+              "description": "Kubernetes httpGet handler",
+              "type": "object"
+            },
+            "initialDelaySeconds": {
+              "description": "Kubernetes initialDelaySeconds",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "periodSeconds": {
+              "description": "Kubernetes periodSeconds",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "successThreshold": {
+              "description": "Kubernetes successThreshold",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "tcpSocket": {
+              "description": "Kubernetes tcpSocket handler",
+              "type": "object"
+            },
+            "terminationGracePeriodSeconds": {
+              "description": "Kubernetes terminationGracePeriodSeconds",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "timeoutSeconds": {
+              "description": "Kubernetes timeoutSeconds",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "replicas": {
+      "description": "Number of pods",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "resources": {
+      "description": "Kubernetes resources of the main container, and of each init container that sets none",
+      "type": "object"
+    },
+    "securityContext": {
+      "description": "Security context of every container",
+      "type": "object"
+    },
+    "service": {
+      "additionalProperties": false,
+      "description": "Service, rendered when ports is not empty",
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Annotations of the Service",
+          "type": "object"
+        },
+        "enabled": {
+          "description": "Render the Service",
+          "type": "boolean"
+        },
+        "type": {
+          "description": "Service type",
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "strategy": {
+      "description": "Kubernetes Deployment strategy. Recreate by default when persistence has a volume, else RollingUpdate",
+      "type": "object"
+    },
+    "terminationGracePeriodSeconds": {
+      "description": "Seconds between SIGTERM and SIGKILL",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "tolerations": {
+      "description": "Kubernetes tolerations",
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "topologySpreadConstraints": {
+      "description": "Kubernetes topologySpreadConstraints",
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "volumeMounts": {
+      "description": "Kubernetes volumeMounts. The names are keys of persistence, configMaps or volumes",
+      "items": {
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "volumes": {
+      "additionalProperties": {
+        "type": "object"
+      },
+      "description": "Other volumes by name, each a Kubernetes volume source",
+      "propertyNames": {
+        "maxLength": 63,
+        "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+      },
+      "type": "object"
+    }
+  },
+  "title": "workload",
+  "type": "object"
+}
