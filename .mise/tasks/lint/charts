@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+#MISE description="Lint the charts (ct lint) and validate what each ci/*-values.yaml renders against the Kubernetes schemas (kubeconform)"
+#MISE dir="{{config_root}}"
+#USAGE flag "--base <branch>" help="Require a version bump of the charts changed since this branch of origin (default or empty: no version check)"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+# shellcheck source=SCRIPTDIR/../_lib/charts.sh
+source .mise/tasks/_lib/charts.sh
+
+require ct helm kubeconform mise yamale yamllint
+
+base="${usage_base:-}"
+
+ct_lint() {
+  ct lint --config ct.yaml --chart-yaml-schema "$(mise where helm-ct)/etc/chart_schema.yaml" --lint-conf .yamllint.yaml "$@"
+}
+
+ct_lint --all --check-version-increment=false
+if [ -n "$base" ]; then
+  ct_lint --target-branch "$base"
+fi
+
+kubernetes_schemas_of_the_pinned_commit='https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/{{.ResourceKind}}{{.KindSuffix}}.json'
+kinds_missing_from_the_kubernetes_schemas=HTTPRoute
+
+while IFS= read -r chart; do
+  compgen -G "$chart/ci/*-values.yaml" > /dev/null || fail "$chart has no ci/*-values.yaml"
+  for values in "$chart"/ci/*-values.yaml; do
+    log_info "Validating $chart with $values"
+    helm template release "$chart" --values "$values" \
+      | kubeconform -strict -summary -skip "$kinds_missing_from_the_kubernetes_schemas" \
+        -kubernetes-version 1.37.0 -schema-location "$kubernetes_schemas_of_the_pinned_commit"
+  done
+done < <(chart_folders)

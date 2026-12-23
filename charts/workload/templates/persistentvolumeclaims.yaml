@@ -1,0 +1,27 @@
+{{- range $name, $claim := .Values.persistence }}
+{{- $annotations := deepCopy ($claim.annotations | default dict) }}
+{{- if ne $claim.retain false }}
+{{- $annotations = merge $annotations (dict "helm.sh/resource-policy" "keep" "argocd.argoproj.io/sync-options" "Prune=false,Delete=false") }}
+{{- end }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "workload.fullname" $ }}-{{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "workload.labels" $ | nindent 4 }}
+  {{- with $annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  accessModes:
+    {{- toYaml ($claim.accessModes | default (list "ReadWriteOnce")) | nindent 4 }}
+  {{- with $claim.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $claim.size }}
+{{- end }}

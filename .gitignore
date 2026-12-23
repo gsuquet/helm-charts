@@ -87,3 +87,11 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+
+
+#### Helm ####
+### Packages and vendored dependencies ###
+*.tgz
+charts/*/charts/
+charts/*/tests/*/charts/
+charts/*/tests/*/Chart.lock

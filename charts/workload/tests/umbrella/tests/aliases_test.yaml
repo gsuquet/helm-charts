@@ -1,0 +1,61 @@
+---
+suite: two aliases of workload in one umbrella chart
+release:
+  name: home
+tests:
+  - it: names and labels the objects of each alias after it
+    templates:
+      - charts/broker/templates/deployment.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: home-broker
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: broker
+            app.kubernetes.io/instance: home
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/broker:1.0
+      - equal:
+          path: spec.strategy.type
+          value: RollingUpdate
+  - it: keeps the values of the other alias apart
+    templates:
+      - charts/bridge/templates/deployment.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: home-bridge
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: bridge
+            app.kubernetes.io/instance: home
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/bridge:2.0
+      - equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: home-bridge-data
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+  - it: selects only the pods of the alias in its NetworkPolicy
+    templates:
+      - charts/broker/templates/networkpolicy.yaml
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/name"]
+          value: broker
+      - equal:
+          path: spec.ingress[0].from[0].podSelector.matchLabels["app.kubernetes.io/name"]
+          value: bridge
+  - it: renders the manifest of the umbrella chart
+    templates:
+      - serviceaccount.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: home

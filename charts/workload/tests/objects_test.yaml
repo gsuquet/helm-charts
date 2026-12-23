@@ -1,0 +1,108 @@
+---
+suite: service, claims, ConfigMaps and route
+values:
+  - ../ci/full-values.yaml
+tests:
+  - it: exposes every port on a ClusterIP Service
+    template: service.yaml
+    asserts:
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports
+          value:
+            - name: discovery
+              port: 8081
+              targetPort: discovery
+              protocol: UDP
+            - name: http
+              port: 80
+              targetPort: http
+              protocol: TCP
+  - it: renders no Service without ports
+    template: service.yaml
+    set:
+      ports: null
+      httpRoute.enabled: false
+      probes.startup.enabled: false
+      probes.liveness.enabled: false
+      probes.readiness.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: keeps a claim that Helm or Argo CD would delete
+    template: persistentvolumeclaims.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            argocd.argoproj.io/sync-options: Prune=false,Delete=false
+            helm.sh/resource-policy: keep
+      - equal:
+          path: spec
+          value:
+            accessModes:
+              - ReadWriteOnce
+            resources:
+              requests:
+                storage: 1Gi
+  - it: lets a claim go when retain is off
+    template: persistentvolumeclaims.yaml
+    set:
+      persistence.data.retain: false
+    asserts:
+      - notExists:
+          path: metadata.annotations
+  - it: writes the files of a ConfigMap
+    template: configmaps.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-workload-source
+      - equal:
+          path: data["app.conf"]
+          value: |
+            level = info
+  - it: routes every path to the primary port of the Service by default
+    template: httproute.yaml
+    asserts:
+      - equal:
+          path: spec
+          value:
+            parentRefs:
+              - name: gateway
+                namespace: gateway
+            hostnames:
+              - app.example.com
+            rules:
+              - backendRefs:
+                  - name: RELEASE-NAME-workload
+                    port: 80
+  - it: completes a rule that names no backend and keeps one that does
+    template: httproute.yaml
+    set:
+      httpRoute.rules:
+        - matches:
+            - path:
+                type: PathPrefix
+                value: /api
+        - backendRefs:
+            - name: other
+              port: 8080
+    asserts:
+      - equal:
+          path: spec.rules[0].backendRefs[0].name
+          value: RELEASE-NAME-workload
+      - equal:
+          path: spec.rules[1].backendRefs
+          value:
+            - name: other
+              port: 8080
+  - it: refuses a route without a Gateway
+    template: httproute.yaml
+    set:
+      httpRoute.parentRefs: []
+    asserts:
+      - failedTemplate:
+          errorPattern: parentRefs
