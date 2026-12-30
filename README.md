@@ -1,3 +1,8 @@
+<picture>
+  <source srcset="assets/logo/helm-charts-dark.svg" media="(prefers-color-scheme: dark)">
+  <img src="assets/logo/helm-charts-light.svg" alt="The helm-charts logo: a ship's wheel with a light at its hub" width="96" height="96">
+</picture>
+
 # helm-charts
 
 <https://github.com/gsuquet/helm-charts>, owned by [Gabriel Suquet](https://github.com/gsuquet).
