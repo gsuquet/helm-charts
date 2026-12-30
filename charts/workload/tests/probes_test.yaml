@@ -1,0 +1,66 @@
+---
+suite: probes
+templates:
+  - deployment.yaml
+values:
+  - ../ci/minimal-values.yaml
+tests:
+  - it: opens a TCP connection to the only port by default
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe
+          value:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: http
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.tcpSocket.port
+          value: http
+  - it: replaces the TCP handler with the one that is set and keeps the timings
+    set:
+      probes.readiness.httpGet:
+        path: /healthz
+        port: http
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe
+          value:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+  - it: targets primaryPort when there are several ports
+    set:
+      ports.metrics.containerPort: 9090
+      primaryPort: metrics
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: metrics
+  - it: refuses to guess among several ports
+    set:
+      ports.metrics.containerPort: 9090
+    asserts:
+      - failedTemplate:
+          errorPattern: declare exactly one in ports
+  - it: refuses a primaryPort that is not declared
+    set:
+      primaryPort: metrics
+    asserts:
+      - failedTemplate:
+          errorPattern: primaryPort "metrics" is not one of ports
+  - it: omits a disabled probe
+    set:
+      probes.startup.enabled: false
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].startupProbe
+      - exists:
+          path: spec.template.spec.containers[0].livenessProbe

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "commitBodyTable": true,
+  "configMigration": true,
+  "customManagers": [
+    {
+      "currentValueTemplate": "master",
+      "customType": "regex",
+      "datasourceTemplate": "git-refs",
+      "depNameTemplate": "yannh/kubernetes-json-schema",
+      "description": "Kubernetes JSON schemas that lint:charts fetches: the commit pin moves to the newest commit of the master branch",
+      "managerFilePatterns": [
+        "/^\\.mise/tasks/lint/charts$/"
+      ],
+      "matchStrings": [
+        "https://raw\\.githubusercontent\\.com/yannh/kubernetes-json-schema/(?<currentDigest>[0-9a-f]{40})/"
+      ],
+      "packageNameTemplate": "https://github.com/yannh/kubernetes-json-schema"
+    }
+  ],
+  "description": "Renovate config for the helm-charts repo. Every dependency is pinned exactly (mise tools with their lock files, GitHub Actions by commit SHA with a version comment). mise alone writes .mise/locks/, so Renovate ignores it. Only patch and minor dev tools updates merge themselves once the required checks pass; a person merges every other PR.",
+  "extends": [
+    "config:best-practices",
+    "helpers:pinGitHubActionDigestsToSemver",
+    ":gitSignOff",
+    ":rebaseStalePrs",
+    ":semanticCommits",
+    ":semanticCommitScope(deps)"
+  ],
+  "ignorePaths": [
+    ".mise/locks/**",
+    "**/tests/**"
+  ],
+  "internalChecksFilter": "strict",
+  "labels": [
+    "renovate"
+  ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "* * * * 1"
+    ]
+  },
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "dependencyDashboardApproval": true,
+      "description": "Major updates wait for approval on the Dependency Dashboard",
+      "matchUpdateTypes": [
+        "major"
+      ]
+    },
+    {
+      "description": "Dev tools (mise tools, GitHub Actions): one weekly PR. Patch and minor updates squash-merge themselves through GitHub auto-merge once the required checks pass",
+      "groupName": "dev tools",
+      "groupSlug": "dev-tools",
+      "matchManagers": [
+        "mise",
+        "github-actions"
+      ],
+      "semanticCommitScope": "tools"
+    },
+    {
+      "automerge": true,
+      "automergeStrategy": "squash",
+      "description": "Dev tools automerge: patch and minor only. A grouped PR automerges only if every update in it does, and majors get their own PR",
+      "matchManagers": [
+        "mise",
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "minor"
+      ]
+    },
+    {
+      "description": "Lock file maintenance PRs use the lock scope",
+      "matchUpdateTypes": [
+        "lockFileMaintenance"
+      ],
+      "semanticCommitScope": "lock"
+    }
+  ],
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 4,
+  "rangeStrategy": "pin",
+  "schedule": [
+    "* * * * 1"
+  ],
+  "timezone": "Europe/Paris",
+  "vulnerabilityAlerts": {
+    "labels": [
+      "renovate",
+      "security"
+    ],
+    "minimumReleaseAge": null,
+    "schedule": [
+      "at any time"
+    ]
+  }
+}

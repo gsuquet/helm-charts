@@ -1,0 +1,16 @@
+---
+apiVersion: v2
+name: umbrella
+description: Umbrella chart that uses workload twice and adds a manifest of its own.
+type: application
+version: 0.0.0
+dependencies:
+  - name: workload
+    alias: broker
+    version: "*"
+    repository: file://../..
+  - name: workload
+    alias: bridge
+    version: "*"
+    repository: file://../..
+    condition: bridge.enabled

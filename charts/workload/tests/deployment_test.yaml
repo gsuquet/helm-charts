@@ -1,0 +1,113 @@
+---
+suite: deployment
+templates:
+  - deployment.yaml
+values:
+  - ../ci/minimal-values.yaml
+tests:
+  - it: names the image by tag and digest
+    set:
+      image.digest: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.k8s.io/e2e-test-images/agnhost:2.53@sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  - it: refuses an image without tag or digest
+    set:
+      image.tag: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: image.tag or image.digest is required
+  - it: refuses a missing image repository
+    set:
+      image.repository: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: image.repository is required
+  - it: refuses an unknown value
+    set:
+      replicaCount: 2
+    asserts:
+      - failedTemplate:
+          errorPattern: replicaCount
+  - it: rolls pods over without a persistent volume and owns the settings a switch to Recreate has to remove
+    asserts:
+      - equal:
+          path: spec.strategy
+          value:
+            type: RollingUpdate
+            rollingUpdate:
+              maxSurge: 25%
+              maxUnavailable: 25%
+  - it: recreates the pod with a persistent volume
+    set:
+      persistence.data.size: 1Gi
+    asserts:
+      - equal:
+          path: spec.strategy
+          value:
+            type: Recreate
+  - it: declares a volume for each claim, ConfigMap and other volume
+    values:
+      - ../ci/full-values.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes
+          value:
+            - name: data
+              persistentVolumeClaim:
+                claimName: RELEASE-NAME-workload-data
+            - name: source
+              configMap:
+                name: RELEASE-NAME-workload-source
+            - name: config
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+  - it: refuses a volume declared twice
+    set:
+      persistence.data.size: 1Gi
+      volumes.data.emptyDir: {}
+    asserts:
+      - failedTemplate:
+          errorPattern: the volume "data" is declared twice
+  - it: restarts the pods when a ConfigMap changes
+    values:
+      - ../ci/full-values.yaml
+    set:
+      configMaps.source:
+        app.conf: level = debug
+    asserts:
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/config-maps"]
+          value: 6e2740a1e32f6a58d2b9bb8333da538b5abbac222eb2ad5f23e27508aeabc610
+      - exists:
+          path: spec.template.metadata.annotations["checksum/config-maps"]
+  - it: reads an environment variable from a string or a source
+    values:
+      - ../ci/full-values.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: LOG_LEVEL
+              value: info
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+  - it: uses the release name alone when it equals the chart name
+    release:
+      name: workload
+    asserts:
+      - equal:
+          path: metadata.name
+          value: workload
+  - it: refuses a name longer than a Service name can be
+    release:
+      name: a-release-name-of-more-than-fifty-characters-is-long
+    set:
+      fullnameOverride: a-name-that-is-longer-than-the-sixty-three-characters-of-a-service
+    asserts:
+      - failedTemplate:
+          errorPattern: longer than 63 characters

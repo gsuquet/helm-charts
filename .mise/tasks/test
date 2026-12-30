@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+#MISE description="Run the unit tests of every chart, and of the umbrella charts in its tests/ that depend on it (helm unittest)"
+#MISE dir="{{config_root}}"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/_lib/common.sh
+source .mise/tasks/_lib/common.sh
+# shellcheck source=SCRIPTDIR/_lib/charts.sh
+source .mise/tasks/_lib/charts.sh
+
+require helm untt
+
+tested=()
+while IFS= read -r chart; do
+  compgen -G "$chart/tests/*_test.yaml" > /dev/null || fail "$chart has no tests/*_test.yaml"
+  tested+=("$chart")
+  for umbrella in "$chart"/tests/*/Chart.yaml; do
+    [ -f "$umbrella" ] || continue
+    umbrella="$(dirname "$umbrella")"
+    helm dependency update "$umbrella" > /dev/null
+    tested+=("$umbrella")
+  done
+done < <(chart_folders)
+
+[ "${#tested[@]}" -gt 0 ] || fail "No chart under charts/"
+untt --strict "${tested[@]}"

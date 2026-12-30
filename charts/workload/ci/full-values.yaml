@@ -1,0 +1,75 @@
+---
+image:
+  repository: registry.k8s.io/e2e-test-images/agnhost
+  tag: "2.53"
+args:
+  - netexec
+  - --http-port=8080
+  - --udp-port=8081
+env:
+  LOG_LEVEL: info
+  POD_NAME:
+    fieldRef:
+      fieldPath: metadata.name
+ports:
+  http:
+    containerPort: 8080
+    servicePort: 80
+  discovery:
+    containerPort: 8081
+    protocol: UDP
+primaryPort: http
+probes:
+  readiness:
+    httpGet:
+      path: /healthz
+      port: http
+initContainers:
+  - name: copy-config
+    image:
+      repository: registry.k8s.io/e2e-test-images/agnhost
+      tag: "2.53"
+    command:
+      - cp
+      - /source/app.conf
+      - /config/app.conf
+    volumeMounts:
+      - name: source
+        mountPath: /source
+      - name: config
+        mountPath: /config
+persistence:
+  data:
+    size: 1Gi
+configMaps:
+  source:
+    app.conf: |
+      level = info
+volumes:
+  config:
+    emptyDir: {}
+  tmp:
+    emptyDir: {}
+volumeMounts:
+  - name: data
+    mountPath: /data
+  - name: config
+    mountPath: /config
+    readOnly: true
+  - name: tmp
+    mountPath: /tmp
+networkPolicy:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: client
+      ports:
+        - port: http
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: gateway
+      namespace: gateway
+  hostnames:
+    - app.example.com

@@ -1,0 +1,24 @@
+{{- if and .Values.service.enabled .Values.ports }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "workload.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "workload.labels" . | nindent 4 }}
+  {{- with .Values.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "workload.selectorLabels" . | nindent 4 }}
+  ports:
+    {{- range $name, $port := .Values.ports }}
+    - name: {{ $name }}
+      port: {{ include "workload.servicePort" $port }}
+      targetPort: {{ $name }}
+      protocol: {{ $port.protocol | default "TCP" }}
+    {{- end }}
+{{- end }}

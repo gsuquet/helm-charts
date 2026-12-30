@@ -1,0 +1,10 @@
+---
+image:
+  repository: registry.k8s.io/e2e-test-images/agnhost
+  tag: "2.53"
+args:
+  - netexec
+  - --http-port=8080
+ports:
+  http:
+    containerPort: 8080

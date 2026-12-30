@@ -1,0 +1,68 @@
+---
+suite: network policy
+templates:
+  - networkpolicy.yaml
+values:
+  - ../ci/minimal-values.yaml
+tests:
+  - it: denies all traffic but DNS by default
+    asserts:
+      - equal:
+          path: spec
+          value:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: workload
+                app.kubernetes.io/instance: RELEASE-NAME
+            policyTypes:
+              - Ingress
+              - Egress
+            egress:
+              - to:
+                  - namespaceSelector:
+                      matchLabels:
+                        kubernetes.io/metadata.name: kube-system
+                    podSelector:
+                      matchLabels:
+                        k8s-app: kube-dns
+                ports:
+                  - port: 53
+                    protocol: UDP
+                  - port: 53
+                    protocol: TCP
+  - it: adds the rules that are set
+    set:
+      networkPolicy.ingress:
+        - ports:
+            - port: http
+      networkPolicy.egress:
+        - to:
+            - ipBlock:
+                cidr: 192.0.2.10/32
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - ports:
+                - port: http
+      - lengthEqual:
+          path: spec.egress
+          count: 2
+      - equal:
+          path: spec.egress[1].to[0].ipBlock.cidr
+          value: 192.0.2.10/32
+  - it: denies DNS too when allowDNS is off
+    set:
+      networkPolicy.allowDNS: false
+    asserts:
+      - notExists:
+          path: spec.egress
+      - contains:
+          path: spec.policyTypes
+          content: Egress
+  - it: renders nothing when it is disabled
+    set:
+      networkPolicy.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+#MISE description="Package the chart that a <chart>-<version> tag names and push it to the OCI registry, unless that version is already published"
+#MISE dir="{{config_root}}"
+#USAGE arg "<tag>" help="Release tag, <chart>-<version>, whose version equals the one in the chart's Chart.yaml"
+#USAGE flag "--registry <ref>" help="OCI registry and namespace (default: ghcr.io/gsuquet/charts)"
+#USAGE flag "--plain-http" help="Push over HTTP, to a local test registry"
+#USAGE flag "--dry-run" help="Check and package the chart without pushing it"
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/../_lib/common.sh
+source .mise/tasks/_lib/common.sh
+
+require helm yq
+
+tag="${usage_tag:?}"
+registry="${usage_registry:-ghcr.io/gsuquet/charts}"
+[[ "$tag" =~ ^([a-z][a-z0-9-]*)-([0-9]+\.[0-9]+\.[0-9]+)$ ]] || fail "$tag is not <chart>-<major>.<minor>.<patch>"
+chart="${BASH_REMATCH[1]}"
+version="${BASH_REMATCH[2]}"
+
+[ -f "charts/$chart/Chart.yaml" ] || fail "$tag names no chart: charts/$chart/Chart.yaml does not exist"
+declared="$(yq '.version' "charts/$chart/Chart.yaml")"
+[ "$declared" = "$version" ] || fail "$tag does not match version $declared of charts/$chart/Chart.yaml"
+
+transport=()
+[ "${usage_plain_http:-false}" = true ] && transport=(--plain-http)
+
+package="$(mktemp -d)"
+trap 'rm -rf "$package"' EXIT
+helm package "charts/$chart" --dependency-update --destination "$package" >&2
+
+if [ "${usage_dry_run:-false}" = true ]; then
+  log_info "Dry run: $chart $version packaged, nothing pushed"
+  exit 0
+fi
+
+if helm show chart "oci://$registry/$chart" --version "$version" "${transport[@]}" > /dev/null 2>&1; then
+  fail "$registry/$chart:$version is already published: bump the version of charts/$chart/Chart.yaml"
+fi
+
+pushed="$(helm push "$package/$chart-$version.tgz" "oci://$registry" "${transport[@]}" 2>&1)"
+printf '%s\n' "$pushed" >&2
+digest="$(grep -oE 'sha256:[0-9a-f]{64}' <<< "$pushed" | head -1)"
+[ -n "$digest" ] || fail "helm push reported no digest"
+
+echo "name=$registry/$chart"
+echo "digest=$digest"
